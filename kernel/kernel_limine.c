@@ -5,6 +5,7 @@
 #include "stddef.h"
 #include "stdlib.h"
 #include "terminal/pixel.h"
+#include "vfs.h"
 
 #include <stdint.h>
 #ifdef KERNEL_USE_LIMINE
@@ -79,6 +80,14 @@ static __attribute__((
   .revision = 0,
 };
 
+static __attribute__((
+  used,
+  section(".limine_requests")
+)) volatile struct limine_module_request module_request = {
+  .id       = LIMINE_MODULE_REQUEST_ID,
+  .revision = 0,
+};
+
 #define LIMINE_REQUESTS_END_MARKER { 0xADC0E0531BB10D03, 0x9572709F31764C62 }
 
 uint64_t hhdm_mapping = 0;
@@ -103,7 +112,8 @@ static void feature_check()
       struct limine_hhdm_response* hhdm_response = hhdm_request.response;
       hhdm_mapping                               = hhdm_response->offset;
     }
-
+  if (module_request.response == NULL) halt();
+  if (module_request.response->module_count < 1) halt();
   struct limine_framebuffer* framebuffer =
     framebuffer_request.response->framebuffers[0];
   if (framebuffer->bpp != 32) halt();
@@ -125,6 +135,7 @@ void bootloader_specific_init()
   init_fb(framebuffer_request.response);
   setup_allocator(memmap_request.response);
   acpi_early_init(rsdp_request.response->address);
+  mount(&initramfs, module_request.response->modules[0]->address);
 }
 
 #endif

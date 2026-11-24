@@ -17,6 +17,7 @@ misc/test.vdi
 misc/fs.dmp
 misc/gf2
 kernel/font.psf
+test_programs/
 documents
 *.o
 *.a

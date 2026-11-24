@@ -1,7 +1,5 @@
 #pragma once
 
-#include "stdint.h"
-
 #include <stddef.h>
 #include <sys/cdefs.h>
 int    memcmp(const void*, const void*, size_t);

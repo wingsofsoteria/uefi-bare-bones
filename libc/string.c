@@ -83,7 +83,7 @@ extern void* malloc(size_t);
 
 char* strdup(char* str)
 {
-  size_t len     = strlen(str);
+  size_t len     = strlen(str) + 1;
   char*  new_str = malloc(len * sizeof(char));
   if (!new_str) return NULL;
   return memcpy(new_str, str, len);

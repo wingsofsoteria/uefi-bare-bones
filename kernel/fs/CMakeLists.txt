@@ -1,0 +1,2 @@
+ADD_LIBRARY(fs STATIC)
+TARGET_SOURCES(fs PRIVATE vfs.c initramfs.c)

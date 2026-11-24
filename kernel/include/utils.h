@@ -12,7 +12,7 @@
 #endif
 
 #define panic(msg) __panic(msg, __source);
-
+#define UNUSED(x)  (void)(x)
 __attribute__((__noreturn__)) void __panic(char* msg, struct source_location);
 
 inline static uint64_t read_cr3()

@@ -1,6 +1,6 @@
 #ifndef _ELF_H
-  #define _ELF_H 1
-  #include <stdint.h>
+#define _ELF_H 1
+#include <stdint.h>
 typedef uint16_t   Elf64_Half;
 typedef uint32_t   Elf64_Word;
 typedef int32_t    Elf64_Sword;
@@ -11,12 +11,29 @@ typedef uint64_t   Elf64_Off;
 typedef uint16_t   Elf64_Section;
 typedef Elf64_Half Elf64_Versym;
 
-  #define EI_NIDENT (16)
-  #define EI_MAG0   0
-  #define EI_MAG1   1
-  #define EI_MAG2   2
-  #define EI_MAG3   3
-  #define PT_LOAD   1
+#define EI_NIDENT (16)
+#define EI_CLASS  4
+#define EI_DATA   5
+#define EI_MAG0   0
+#define EI_MAG1   1
+#define EI_MAG2   2
+#define EI_MAG3   3
+
+#define ELFMAG  (char[]){ 0x7F, 'E', 'L', 'F' }
+#define SELFMAG 4
+
+#define PT_LOAD 1
+
+#define ET_NONE 0
+#define ET_REL  1
+#define ET_EXEC 2
+#define ET_DYN  3
+#define ET_CORE 4
+
+#define ELFCLASS32 1
+#define ELFCLASS64 2
+
+#define SHT_DYNAMIC 6
 
 typedef struct
 {
@@ -71,4 +88,15 @@ typedef struct
   Elf64_Addr    st_value;
   Elf64_Xword   st_size;
 } Elf64_Sym;
+
+typedef struct
+{
+  Elf64_Sxword d_tag;
+
+  union
+  {
+    Elf64_Xword d_val;
+    Elf64_Addr  d_ptr;
+  } d_un;
+} Elf64_Dyn;
 #endif

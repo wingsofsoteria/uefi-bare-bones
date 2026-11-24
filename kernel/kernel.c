@@ -2,6 +2,7 @@
 #include "cpu/tss.h"
 #include "shell.h"
 #include "stdlib.h"
+#include "vfs.h"
 
 #include <acpi/acpi.h>
 #include <acpi/pic.h>
@@ -80,6 +81,10 @@ int kmain()
   enable_interrupts();
   acpi_late_init();
   init_shell();
+  int    fd = open("initramfs/hello.txt", 0);
+  char   buf[100];
+  size_t count = read(fd, buf, 100);
+  klog("%zu %.*s", count, count, buf);
   while (kernel_config.kexit == 0) { asm volatile("hlt"); }
 
   klog("Kernel was told to exit, Goodbye!\n");

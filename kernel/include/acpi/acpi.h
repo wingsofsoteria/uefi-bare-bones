@@ -1,7 +1,6 @@
 #pragma once
 
-#include "stdint.h"
-
+#include <stddef.h>
 void* scan_tables(const char*, size_t);
 int   acpi_late_init();
 int   acpi_early_init(void*);
