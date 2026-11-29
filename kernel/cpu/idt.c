@@ -47,7 +47,7 @@ static void dump_stack(isr_stack_t* stack)
     stack_member(rip),
     resolve_function_name(stack->rip)
   );
-  printf("%9s:%llu\n", stack_member(err));
+  printf("%9s:%llb\n", stack_member(err));
   printf("%9s:%llx\n", stack_member(isr));
   printf("%9s:%llx\n", stack_member(rax));
   printf("%9s:%llx\n", stack_member(rbx));

@@ -35,6 +35,9 @@ typedef Elf64_Half Elf64_Versym;
 
 #define SHT_DYNAMIC 6
 
+#define DT_NULL   0
+#define DT_PLTGOT 3
+
 typedef struct
 {
   unsigned char e_ident[EI_NIDENT];

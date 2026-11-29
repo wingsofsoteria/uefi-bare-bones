@@ -82,7 +82,7 @@ void validate_vfs(directory_t* root)
   for (int i = 0; i < arrlenu(root->files); i++)
     {
       file_t* file = root->files[i];
-      klog("%s %p %llu\n", file->name, file->data, file->size);
+      klog("%s %p %zu\n", file->name, file->data, file->stat->size);
     }
   for (int i = 0; i < arrlenu(root->directories); i++)
     {
@@ -174,13 +174,36 @@ int open(char* path, int flags)
   return n_arrput(descriptor_table, file);
 }
 
-void close(int fd) { descriptor_table[fd] = NULL; }
+int close(int fd)
+{
+  if (fd < 0) { return -1; }
+  descriptor_table[fd] = NULL;
+  return 0;
+}
 
 size_t read(int fd, void* buf, size_t count)
-{ return descriptor_table[fd]->ops->read(descriptor_table[fd], buf, count); }
+{
+  if (fd < 0) { return -1; }
+  return descriptor_table[fd]->ops->read(descriptor_table[fd], buf, count);
+}
 
 size_t write(int fd, const void* buf, size_t count)
-{ return descriptor_table[fd]->ops->write(descriptor_table[fd], buf, count); }
+{
+
+  if (fd < 0) { return -1; }
+  return descriptor_table[fd]->ops->write(descriptor_table[fd], buf, count);
+}
+
+int stat(int fd, struct stat* out)
+{
+  if (fd < 0) { return -1; }
+  if (descriptor_table[fd]->stat)
+    {
+      *out = *descriptor_table[fd]->stat;
+      return 0;
+    }
+  return 1;
+}
 
 /*
 

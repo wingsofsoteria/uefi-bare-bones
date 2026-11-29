@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-qemu-system-x86_64 \
--M q35 \
--net none \
--no-reboot \
--no-shutdown \
--enable-kvm \
--cpu host,+invtsc,+syscall \
--m 48G \
--device pci-testdev \
--device pcie-root-port \
--device pcie-pci-bridge \
--device qemu-xhci \
--device ahci,id=ahci \
--device ide-hd,drive=disk,bus=ahci.0 \
--drive if=none,format=raw,file=@LETHE_COPY_FILE@,id=disk \
--drive if=pflash,format=raw,readonly=on,unit=0,file=@LETHE_TEST_FW_CODE@ \
--drive if=pflash,format=raw,readonly=on,unit=1,file=@LETHE_TEST_FW_VAR@ \
--drive file=@LETHE_OUTPUT_FILE@ \
--monitor stdio \
--debugcon file:@PROJECT_BINARY_DIR@/templates/log
+arguments="-M q35 -net none -no-reboot"
+if [[ -n "$MONITOR" ]]; then
+arguments+=" -no-shutdown -monitor stdio -debugcon file:@PROJECT_BINARY_DIR@/templates/log"
+else
+arguments+=" -debugcon stdio"
+fi
+if [[ -n "$KVM" ]]; then
+arguments+=" -enable-kvm -cpu host,+invtsc,+syscall -m 48G"
+else
+arguments+=" -d int -D interrupts"
+fi
+arguments+=" -drive if=pflash,format=raw,readonly=on,unit=0,file=@LETHE_TEST_FW_CODE@ -drive if=pflash,format=raw,readonly=on,unit=1,file=@LETHE_TEST_FW_VAR@ -drive file=@LETHE_OUTPUT_FILE@"
+if [[ -n "$ECHO" ]]; then
+echo $arguments
+fi
+if [[ -z "$MONITOR" ]]; then
+qemu-system-x86_64 $arguments 1> >(tee log >&2)
+else
+qemu-system-x86_64 $arguments
+fi

@@ -14,6 +14,7 @@ static char* shell_cmd;
 static int   shell_size;
 static int   shell_cur;
 static int   enabled = 0;
+static int   args    = 0;
 
 /*static const char* command_list[COMMAND_COUNT] = {"test", "exit", "rem",
                                                   "jump"};
@@ -41,7 +42,7 @@ void checkpoint(char* name)
 
 extern uint64_t resolve_function_address(char*);
 extern void     call_function(void*);
-
+extern void     call_command(void*, char*);
 // NOLINTNEXTLINE(misc-use-internal-linkage)
 void kexit() { kernel_config.kexit = 1; }
 
@@ -76,6 +77,12 @@ void push_char(char ch)
     {
       shell_size += 80;
       shell_cmd   = krealloc(shell_cmd, shell_size);
+    }
+  if (ch == '\n')
+    {
+      shell_cmd[shell_cur] = 0;
+      execute_command();
+      return;
     }
   shell_cmd[shell_cur++] = ch;
   putchar(ch);
@@ -152,9 +159,22 @@ void execute_command()
     }
   putchar('\n');
   if (shell_cur == 0) { goto fini; }
-  shell_cmd[shell_cur++] = 0;
   klog("\'%s\'\n", shell_cmd);
+  char cmd[100];
+  char args[255];
+  int  cmd_len = 0;
+  int  arg_len = 0;
+  for (; shell_cmd[cmd_len] != 0 && shell_cmd[cmd_len] != ' '; cmd_len++) {}
+  memcpy(cmd, shell_cmd, cmd_len);
+  cmd[cmd_len] = 0;
   uint64_t rip = resolve_function_address(shell_cmd);
+  if (shell_cmd[cmd_len] == 0) { goto execute; }
+  arg_len = cmd_len + 1;
+  for (; shell_cmd[arg_len] != 0; arg_len++) {}
+
+  arg_len -= cmd_len;
+  memcpy(args, shell_cmd + cmd_len + 1, arg_len);
+  args[arg_len] = 0;
   /*int      index = 0;
   for (; index < COMMAND_COUNT; index++) {
     int count = strlen(command_list[index]);
@@ -167,7 +187,15 @@ void execute_command()
       goto fini;
     }
   }*/
-  if (rip != 0) { call_function((void*)rip); }
+execute:
+  if (rip != 0)
+    {
+      if (arg_len == 0) { call_function((void*)rip); }
+      else
+        {
+          call_command((void*)rip, args);
+        }
+    }
   else
     {
       dump_function_names();

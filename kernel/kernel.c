@@ -30,13 +30,11 @@
 // thing in one form or another and this is what was born of it)
 // I also only ever comment things after the fact so that doesn't help either
 
-// TODO theres a bug *somewhere* that seems to be caused by printing too many
-// lines to the screen (maybe fixed by removing the cli / sti instructions?)
-
 // TODO syscalls, porting a c library, better interrupt handling, actually
 // support framebuffer formats instead of assuming 32bpp
 // TODO have abort dump the task stack data structures
-// TODO finish AML interpreter OR switch to ACPICA
+// TODO fix the keyboard bug???
+// TODO finish the elf loader
 // TODO locking mechanism for tasks + better scheduling (right now I have little
 // ability to quickly edit the tasks in queue since it requires looking through
 // the ENTIRE list starting at the idle task)
@@ -59,6 +57,7 @@ static void common_init_start()
 extern void init_ahci();
 extern void init_kb_status();
 extern void bootloader_specific_init();
+void        debug_elf_file(void*);
 // NOLINTNEXTLINE(misc-use-internal-linkage)
 int kmain()
 {
@@ -75,16 +74,25 @@ int kmain()
     &_kernel_end_addr - &_kernel_start_addr
   );
   klog("Kernel finished initialization\n");
-  init_kb_status();
-  enable_tasking();
   enable_apic();
   enable_interrupts();
+  init_kb_status();
+  // enable_tasking();
   acpi_late_init();
   init_shell();
-  int    fd = open("initramfs/hello.txt", 0);
+  /*int    fd = open("initramfs/hello.txt", 0);
   char   buf[100];
   size_t count = read(fd, buf, 100);
   klog("%zu %.*s", count, count, buf);
+  close(fd);
+  fd = open("initramfs/syscall", 0);
+  struct stat st;
+  stat(fd, &st);
+  size_t len  = st.size;
+  void*  buf2 = kmalloc(len);
+  read(fd, buf2, len);
+  debug_elf_file(buf2);
+  */
   while (kernel_config.kexit == 0) { asm volatile("hlt"); }
 
   klog("Kernel was told to exit, Goodbye!\n");

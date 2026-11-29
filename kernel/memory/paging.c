@@ -231,6 +231,11 @@ uint64_t map_contiguous_pages(
   uint16_t flags
 )
 {
+  if (num_pages == 1)
+    {
+      map_page(desired_start, physical_start, flags);
+      return desired_start;
+    }
   uint64_t virtual  = get_free_region(desired_start, num_pages);
   uint64_t copy     = virtual;
   uint64_t physical = physical_start;

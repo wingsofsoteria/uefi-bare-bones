@@ -32,11 +32,10 @@ struct stat
 struct vfs_file
 
 {
-  char*       name;
-  file_ops_t* ops;
-  uint64_t    size;
-  uint64_t    off;
-  void*       data;
+  char*        name;
+  file_ops_t*  ops;
+  struct stat* stat;
+  void*        data;
 };
 
 struct vfs_directory
@@ -55,7 +54,8 @@ typedef struct filesystem
 int          mount(filesystem_t*, void*);
 int          unmount(filesystem_t*);
 int          open(char*, int);
-void         close(int);
+int          close(int);
+int          stat(int, struct stat*);
 size_t       read(int, void*, size_t);
 size_t       write(int, const void*, size_t);
 directory_t* path_walk_dir(directory_t* cwd, char* path);

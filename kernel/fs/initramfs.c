@@ -56,11 +56,11 @@ static size_t ram_read(file_t* file, void* buf, size_t count)
 {
 
   void*  base         = file->data;
-  size_t rem_bytes    = file->size - file->off;
+  size_t rem_bytes    = file->stat->size - file->stat->offset;
   size_t actual_count = rem_bytes < count ? rem_bytes : count;
   if (actual_count == 0) return -1;
-  buf        = memcpy(buf, base + file->off, actual_count);
-  file->off += actual_count;
+  buf                 = memcpy(buf, base + file->stat->offset, actual_count);
+  file->stat->offset += actual_count;
   return actual_count;
 }
 
@@ -72,12 +72,12 @@ static size_t ram_write(file_t* file, const void* buf, size_t count)
   return 0;
 }
 
-static int tar_stat(file_t* in, struct stat* out)
+static int tar_stat(file_t* in)
 {
-  if (!out) return -1;
+  struct stat*       out    = in->stat;
   struct tar_header* header = in->data - BLOCK_SIZE;
-  out->size                 = in->size;
-  out->offset               = in->off;
+  out->size                 = decimal_from_oct_string(header->size, 12);
+  out->offset               = 0;
   out->gid                  = decimal_from_oct_string(header->gid, 8);
   out->uid                  = decimal_from_oct_string(header->uid, 8);
   out->mode                 = decimal_from_oct_string(header->mode, 8);
@@ -88,7 +88,6 @@ static int tar_stat(file_t* in, struct stat* out)
 static file_ops_t initramfs_ops = {
   .write = ram_write,
   .read  = ram_read,
-  .stat  = tar_stat,
 };
 
 static char* consume_path(char* path)
@@ -128,10 +127,9 @@ static directory_t* tar_mount(void* data)
               file_t* file = kmalloc(sizeof(file_t));
               file->data   = data + offset;
               file->name   = strdup(consume_path(header->filename));
-              file->off    = 0;
               file->ops    = &initramfs_ops;
-              file->size   = file_size;
-              klog("%s %llu\n", file->name, file->size);
+              file->stat   = kmalloc(sizeof(struct stat));
+              tar_stat(file);
               arrput(cwd->files, file);
               break;
             }

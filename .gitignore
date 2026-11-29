@@ -16,6 +16,7 @@ misc/fat.img
 misc/test.vdi
 misc/fs.dmp
 misc/gf2
+initramfs/*
 kernel/font.psf
 test_programs/
 documents

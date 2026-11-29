@@ -3,6 +3,7 @@ extern kmain
 global _start
 global _halt
 global call_function
+global call_command
 section .text
 
 _start:
@@ -14,5 +15,10 @@ _halt:
 hlt
 jmp _halt
 
+
+call_command:
+	mov rdi, rax
+	mov rsi, rdi
+	jmp rax
 call_function:
 	jmp rdi

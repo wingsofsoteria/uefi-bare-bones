@@ -47,14 +47,13 @@ void kb_handle_key()
   uint8_t status = inb(0x64);
   if ((status & 0b1) != 1) { return; }
   uint8_t byte = inb(0x60);
-
+  klog("%d %d\n", status, byte);
   if (byte <= 0x58) { KB_STATUS[byte] = 1; }
   else if (byte > 0x58 && byte <= 0xD8) { KB_STATUS[byte - 0x80] = 0; }
   char ch = scancode_to_char(byte);
   if (ch != 0)
     {
-      if (ch == '\n') { execute_command(); }
-      else if (ch == 0x08) { del_char(); }
+      if (ch == 0x08) { del_char(); }
       else
         {
           push_char(ch);
@@ -74,7 +73,7 @@ char getch()
   return ch;
 }
 
-static isr_stack_t* keyboard_isr(isr_stack_t* stack)
+isr_stack_t* keyboard_isr(isr_stack_t* stack)
 {
   kb_handle_key();
   return stack;
