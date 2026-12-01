@@ -35,15 +35,6 @@ static uint64_t decimal_from_oct_string(char* octal_str, size_t count)
       int digit = octal_str[i] - '0';
       value    += digit * base;
       base     *= 8;
-
-      klog(
-        "digit(%c)=%d value(dec)=%d value(oct)=%o base=%d\n",
-        octal_str[i],
-        digit,
-        value,
-        value,
-        base
-      );
     }
 
   return value;
