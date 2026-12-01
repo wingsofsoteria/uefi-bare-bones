@@ -19,7 +19,7 @@ static isr_stack_t* blank_handler(isr_stack_t* stack) { return stack; }
 
 void disable_irq(int irq, int vector)
 {
-  if (kernel_config.interrupt_source == 0b10) { ioapic_disable_irq(irq); }
+  if (kernel_config.interrupt_source & 0b10) { ioapic_disable_irq(irq); }
 
   unregister_handler(vector);
 }
@@ -27,10 +27,7 @@ void disable_irq(int irq, int vector)
 // TODO add support for PIC
 void enable_irq(int irq, int vector, interrupt handler)
 {
-  if (kernel_config.interrupt_source == 0b10)
-    {
-      ioapic_enable_irq(irq, vector);
-    }
+  if (kernel_config.interrupt_source & 0b10) { ioapic_enable_irq(irq, vector); }
 
   register_handler(vector, handler);
 }
