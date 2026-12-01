@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -76,6 +77,14 @@ void* memset(void* mem, int val, size_t size)
   unsigned char* buf = (unsigned char*)mem;
   for (size_t i = 0; i < size; i++) { buf[i] = val; }
   return mem;
+}
+
+char* strchr(const char* str, int ch)
+{
+  char* ptr = str;
+  for (; *ptr != ch && *ptr != '\0'; ptr++) {}
+  if (*ptr != ch) { return NULL; }
+  return ptr;
 }
 
 // temporary

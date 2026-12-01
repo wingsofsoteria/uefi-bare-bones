@@ -4,7 +4,10 @@
 #include "keyboard.h"
 #include "log.h"
 #include "memory/alloc.h"
+#include "stdlib.h"
 #include "terminal/tty.h"
+#include "utils.h"
+#include "vfs.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -41,8 +44,11 @@ void checkpoint(char* name)
 }
 
 extern uint64_t resolve_function_address(char*);
-extern void     call_function(void*);
-extern void     call_command(void*, char*);
+
+static void call_function(void (*rip)(void)) { rip(); }
+
+static void call_command(void (*rip)(int, char**), int argc, char** argv)
+{ rip(argc, argv); }
 // NOLINTNEXTLINE(misc-use-internal-linkage)
 void kexit() { kernel_config.kexit = 1; }
 
@@ -58,14 +64,45 @@ static void jump(void* function)
   call_function((void*)rip);
 }
 
-static void rem(void* comment)
+void cat(int argc, char** argv)
 {
-  if (comment == NULL)
+  if (argc < 3)
     {
-      klog("Rem command needs an argument\n");
+      printf("Usage: cat <format> <filename>\nFormat is one of hex,txt,bin\n");
       return;
     }
-  printf("REM %s\n", (char*)comment);
+  char* format   = argv[1];
+  char* filename = argv[2];
+  int   fd       = open(filename, 0);
+  if (fd < 0)
+    {
+      printf("Error: File not Found\n");
+      return;
+    }
+  struct stat st;
+  stat(fd, &st);
+  char*  buffer     = kmalloc(st.size);
+  size_t count      = read(fd, buffer, st.size);
+  char*  format_str = "";
+
+  if (!strcmp(format, "hex")) { format_str = "%.2X "; }
+  else if (!strcmp(format, "bin")) { format_str = "%b "; }
+  else if (!strcmp(format, "txt")) { format_str = "%c"; }
+  else
+    {
+      printf("Error: unknown format \'%s\'\n", format);
+      close(fd);
+      return;
+    }
+  for (int i = 0; i < count; i++) { printf(format_str, buffer[i] & 0xFF); }
+  putchar('\n');
+  kfree(buffer);
+  close(fd);
+}
+
+void rem(int argc, char** argv)
+{
+  for (int i = 0; i < argc; i++) { klog("\'%s\'\n", argv[i]); }
 }
 
 // NOLINTNEXTLINE(misc-use-internal-linkage)
@@ -159,22 +196,37 @@ void execute_command()
     }
   putchar('\n');
   if (shell_cur == 0) { goto fini; }
-  klog("\'%s\'\n", shell_cmd);
-  char cmd[100];
-  char args[255];
-  int  cmd_len = 0;
-  int  arg_len = 0;
+  char  cmd[100];
+  char* args[100];
+  int   cmd_len = 0;
+
   for (; shell_cmd[cmd_len] != 0 && shell_cmd[cmd_len] != ' '; cmd_len++) {}
   memcpy(cmd, shell_cmd, cmd_len);
   cmd[cmd_len] = 0;
-  uint64_t rip = resolve_function_address(shell_cmd);
-  if (shell_cmd[cmd_len] == 0) { goto execute; }
-  arg_len = cmd_len + 1;
-  for (; shell_cmd[arg_len] != 0; arg_len++) {}
+  args[0]      = cmd;
 
-  arg_len -= cmd_len;
-  memcpy(args, shell_cmd + cmd_len + 1, arg_len);
-  args[arg_len] = 0;
+  uint64_t rip = resolve_function_address(cmd);
+  if (shell_cmd[cmd_len] == 0) { goto execute; }
+
+  int arg_start = cmd_len + 1;
+  int arg_len   = 1;
+  klog("\'%s\'\n", shell_cmd + arg_start);
+  while (true)
+    {
+      char* ptr = strchr(shell_cmd + arg_start, ' ');
+      if (ptr == NULL)
+        {
+          args[arg_len++] = strdup(shell_cmd + arg_start);
+          if (!args[arg_len]) { abort(); }
+          break;
+        }
+      int   len = ptr - (shell_cmd + arg_start);
+      char* str = kmalloc(len);
+      memcpy(str, shell_cmd + arg_start, len);
+      str[len]        = '\0';
+      args[arg_len++] = str;
+      arg_start      += len + 1;
+    }
   /*int      index = 0;
   for (; index < COMMAND_COUNT; index++) {
     int count = strlen(command_list[index]);
@@ -193,7 +245,12 @@ execute:
       if (arg_len == 0) { call_function((void*)rip); }
       else
         {
-          call_command((void*)rip, args);
+          call_command((void*)rip, arg_len, args);
+          for (int i = 1; i < arg_len; i++)
+            {
+              kfree(args[i]);
+              args[i] = NULL;
+            }
         }
     }
   else
