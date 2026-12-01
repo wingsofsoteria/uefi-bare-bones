@@ -165,7 +165,7 @@ int open(char* path, int flags)
 {
   UNUSED(flags);
   file_t* file = path_walk(get_root(), path);
-  if (!file) { abort(); }
+  if (!file) { return -1; }
   int i;
   for (i = 0; i < arrlenu(descriptor_table); i++)
     {
