@@ -77,7 +77,7 @@ int kmain()
   enable_apic();
   enable_interrupts();
   init_kb_status();
-  // enable_tasking();
+  enable_tasking();
   acpi_late_init();
   init_shell();
   /*int    fd = open("initramfs/hello.txt", 0);
