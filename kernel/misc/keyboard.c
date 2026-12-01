@@ -47,7 +47,6 @@ void kb_handle_key()
   uint8_t status = inb(0x64);
   if ((status & 0b1) != 1) { return; }
   uint8_t byte = inb(0x60);
-  klog("%d %d\n", status, byte);
   if (byte <= 0x58) { KB_STATUS[byte] = 1; }
   else if (byte > 0x58 && byte <= 0xD8) { KB_STATUS[byte - 0x80] = 0; }
   char ch = scancode_to_char(byte);
